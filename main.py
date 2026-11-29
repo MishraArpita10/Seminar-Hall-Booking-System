@@ -210,6 +210,8 @@ def booking_management_menu():
         else:
             print("Invalid choice! Please try again.")
 
+
+
 # ==========================================
 # MAINTENANCE MANAGEMENT MENU
 # ==========================================
@@ -288,8 +290,6 @@ def main_menu():
 
 
 
-            
-    
 # ==========================================
 # PROGRAM EXECUTION
 # ==========================================
