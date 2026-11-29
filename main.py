@@ -225,14 +225,11 @@ def main_menu():
         print("========================================")
         print("1. Hall Management")
         print("2. Booking Management")
-<<<<<<< HEAD
         print("3. Search")
         print("4. Maintenance Management")
         print("5. Exit")
-=======
         print("3. Search Halls")
         print("4. Exit")
->>>>>>> 0d838e7f8524c70400e986c198ce42cb0b882245
 
         choice = input("\nEnter your choice: ").strip()
 
@@ -254,15 +251,12 @@ def main_menu():
 
         else:
             print("Invalid choice. Please try again.")
-<<<<<<< HEAD
 
 
 if __name__ == "__main__":
     main_menu()
             
         
-=======
->>>>>>> 0d838e7f8524c70400e986c198ce42cb0b882245
 
 
 # ==========================================
