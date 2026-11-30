@@ -14,17 +14,24 @@ from hallManagement import (
 from booking_management import (
     book_hall,
     view_bookings,
-    cancel_booking
+    cancel_booking,
+    update_booking,
+    view_bookings_by_hall,
+    view_upcoming_bookings,
+    sort_bookings_by_date,
+    count_bookings
 )
 
 from search import search_menu
+
 from maintenance import (
     schedule_maintenance,
     view_maintenance_logs,
     update_maintenance_status,
     cancel_maintenance,
-    check_hall_readiness,
+    check_hall_readiness
 )
+
 
 # ==========================================
 # HALL MANAGEMENT MENU
@@ -54,11 +61,9 @@ def hall_management_menu():
 
             try:
                 capacity = int(input("Enter Hall Capacity: "))
-
                 equipment_input = input(
                     "Enter equipment separated by commas: "
                 )
-
                 equipment = equipment_input.split(",")
 
                 add_hall(name, capacity, equipment)
@@ -69,7 +74,6 @@ def hall_management_menu():
         elif choice == "3":
             try:
                 hall_id = int(input("Enter Hall ID to update: "))
-
                 hall = get_hall_by_id(hall_id)
 
                 if hall is None:
@@ -154,14 +158,24 @@ def hall_management_menu():
 # BOOKING MANAGEMENT MENU
 # ==========================================
 
+
+# ==========================================
+# BOOKING MANAGEMENT MENU
+# ==========================================
+
 def booking_management_menu():
 
     while True:
         print("\n========== BOOKING MANAGEMENT ==========")
         print("1. Book a Hall")
-        print("2. View Bookings")
-        print("3. Cancel Booking")
-        print("4. Back to Main Menu")
+        print("2. View All Bookings")
+        print("3. Update Booking")
+        print("4. Cancel Booking")
+        print("5. View Bookings by Hall")
+        print("6. View Upcoming Bookings")
+        print("7. Sort Bookings by Date")
+        print("8. Count Total Bookings")
+        print("9. Back to Main Menu")
 
         choice = input("\nEnter your choice: ").strip()
 
@@ -172,9 +186,24 @@ def booking_management_menu():
             view_bookings()
 
         elif choice == "3":
-            cancel_booking()
+            update_booking()
 
         elif choice == "4":
+            cancel_booking()
+
+        elif choice == "5":
+            view_bookings_by_hall()
+
+        elif choice == "6":
+            view_upcoming_bookings()
+
+        elif choice == "7":
+            sort_bookings_by_date()
+
+        elif choice == "8":
+            count_bookings()
+
+        elif choice == "9":
             break
 
         else:
@@ -185,7 +214,12 @@ def booking_management_menu():
 # MAINTENANCE MANAGEMENT MENU
 # ==========================================
 
+# ==========================================
+# MAINTENANCE MANAGEMENT MENU
+# ==========================================
+
 def maintenance_management_menu():
+
     while True:
         print("\n========== MAINTENANCE MANAGEMENT ==========")
         print("1. Schedule / Log Hall Maintenance")
@@ -224,6 +258,7 @@ def maintenance_management_menu():
 # ==========================================
 
 def main_menu():
+
     while True:
         print("\n========================================")
         print("       SEMINAR HALL BOOKING SYSTEM")
@@ -256,9 +291,13 @@ def main_menu():
             print("Invalid choice. Please try again.")
 
 
+if __name__ == "__main__":
+    main_menu()
+            
+        
+
+
 # ==========================================
 # PROGRAM EXECUTION
 # ==========================================
 
-if __name__ == "__main__":
-    main_menu()
