@@ -1,4 +1,3 @@
-
 print("Welcome to Seminar Hall Booking System!")
 
 from hallManagement import (
@@ -181,6 +180,11 @@ def booking_management_menu():
         else:
             print("Invalid choice! Please try again.")
 
+
+# ==========================================
+# MAINTENANCE MANAGEMENT MENU
+# ==========================================
+
 def maintenance_management_menu():
     while True:
         print("\n========== MAINTENANCE MANAGEMENT ==========")
@@ -191,7 +195,7 @@ def maintenance_management_menu():
         print("5. Check Hall Operational Readiness")
         print("6. Back to Main Menu")
 
-        choice = input("Enter your choice: ").strip()
+        choice = input("\nEnter your choice: ").strip()
 
         if choice == "1":
             schedule_maintenance()
@@ -214,6 +218,7 @@ def maintenance_management_menu():
         else:
             print("Invalid choice!")
 
+
 # ==========================================
 # MAIN MENU
 # ==========================================
@@ -228,8 +233,6 @@ def main_menu():
         print("3. Search")
         print("4. Maintenance Management")
         print("5. Exit")
-        print("3. Search Halls")
-        print("4. Exit")
 
         choice = input("\nEnter your choice: ").strip()
 
@@ -253,13 +256,9 @@ def main_menu():
             print("Invalid choice. Please try again.")
 
 
-if __name__ == "__main__":
-    main_menu()
-            
-        
-
-
 # ==========================================
 # PROGRAM EXECUTION
 # ==========================================
 
+if __name__ == "__main__":
+    main_menu()
