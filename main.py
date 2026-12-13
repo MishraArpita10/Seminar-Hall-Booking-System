@@ -1,15 +1,7 @@
 print("Welcome to Seminar Hall Booking System!")
 
-from hallManagement import (
-    view_halls,
-    add_hall,
-    delete_hall,
-    get_hall_by_id,
-    search_hall_by_name,
-    update_hall,
-    sort_halls_by_capacity,
-    count_halls
-)
+from hallManagement import create_default_hall_manager
+hall_manager = create_default_hall_manager()
 
 from booking_management import (
     book_hall,
@@ -24,14 +16,8 @@ from booking_management import (
 
 from search import search_menu
 
-from maintenance import (
-    schedule_maintenance,
-    view_maintenance_logs,
-    update_maintenance_status,
-    cancel_maintenance,
-    check_hall_readiness
-)
-
+from maintenance import Maintenance
+maintenance_manager = Maintenance(hall_manager)
 
 # ==========================================
 # HALL MANAGEMENT MENU
