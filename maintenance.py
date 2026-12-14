@@ -51,9 +51,12 @@ class MaintenanceRecord:
             return True
         return False
 
-    # Method overridden by subclasses (Polymorphism)
+    # Polymorphic methods overridden by subclasses
     def get_priority(self):
         return "Normal"
+
+    def can_override_maintenance(self):
+        return False
 
 
 # 2. Inheritance & Polymorphism: Specialized maintenance types
@@ -64,6 +67,9 @@ class RoutineMaintenance(MaintenanceRecord):
     def get_priority(self):
         return "Normal"
 
+    def can_override_maintenance(self):
+        return False
+
 
 class EmergencyMaintenance(MaintenanceRecord):
     def __init__(self, maintenance_id, hall_id, hall_name, task_type, date_obj, start_obj, end_obj, status="Scheduled"):
@@ -71,6 +77,9 @@ class EmergencyMaintenance(MaintenanceRecord):
 
     def get_priority(self):
         return "High"
+
+    def can_override_maintenance(self):
+        return True
 
 
 # 3. Aggregation: Main Maintenance class holding MaintenanceRecord objects
@@ -99,15 +108,18 @@ class Maintenance:
                 return hall
         return None
 
-    def check_maintenance_conflict(self, hall_id: int, maint_date, start_time, end_time) -> bool:
+    def get_overlapping_records(self, hall_id: int, maint_date, start_time, end_time) -> list[MaintenanceRecord]:
+        overlaps = []
         for record in self.records:
             if record.get_status() == "Completed":
                 continue
-
             if record.get_hall_id() == hall_id and record.get_date_obj() == maint_date:
                 if start_time < record.get_end_obj() and record.get_start_obj() < end_time:
-                    return True
-        return False
+                    overlaps.append(record)
+        return overlaps
+
+    def check_maintenance_conflict(self, hall_id: int, maint_date, start_time, end_time) -> bool:
+        return len(self.get_overlapping_records(hall_id, maint_date, start_time, end_time)) > 0
 
     # 1. Schedule / Log Hall Maintenance
     def schedule_maintenance(self):
@@ -160,9 +172,38 @@ class Maintenance:
         else:
             status = "Scheduled"
 
-        if status != "Completed" and self.check_maintenance_conflict(hall.hall_id, maint_date, start_time, end_time):
-            print(f"Conflict! {hall.name} already has maintenance scheduled during this time.")
-            return
+        new_id = max((r.get_maintenance_id() for r in self.records), default=0) + 1
+
+        # Instantiate subclass first so polymorphic methods control behavior
+        if type_choice == "2":
+            record = EmergencyMaintenance(
+                new_id, hall.hall_id, hall.name, task_type, maint_date, start_time, end_time, status
+            )
+        else:
+            record = RoutineMaintenance(
+                new_id, hall.hall_id, hall.name, task_type, maint_date, start_time, end_time, status
+            )
+
+        # Polymorphic conflict check: Routine blocks; Emergency overrides non-emergency maintenance
+        if status != "Completed":
+            overlaps = self.get_overlapping_records(hall.hall_id, maint_date, start_time, end_time)
+            if overlaps:
+                if not record.can_override_maintenance():
+                    print(f"Conflict! {hall.name} already has maintenance scheduled during this time.")
+                    return
+
+                # Block only if another Emergency Maintenance already occupies that slot
+                if any(r.can_override_maintenance() for r in overlaps):
+                    print(f"Conflict! {hall.name} already has an Emergency Maintenance task scheduled during this time.")
+                    return
+
+                # Override existing routine maintenance entries
+                for old_record in overlaps:
+                    self.records.remove(old_record)
+                    print(
+                        f"Override: Replaced routine maintenance ID {old_record.get_maintenance_id()} "
+                        f"('{old_record.task_type}') with Emergency Maintenance."
+                    )
 
         # Check conflict against Booking objects in BookingManager
         bm = self._get_booking_manager()
@@ -173,17 +214,6 @@ class Maintenance:
                     f"({booking.formatted_start} to {booking.formatted_end}) on {booking.formatted_date}."
                 )
                 return
-
-        new_id = max((r.get_maintenance_id() for r in self.records), default=0) + 1
-
-        if type_choice == "2":
-            record = EmergencyMaintenance(
-                new_id, hall.hall_id, hall.name, task_type, maint_date, start_time, end_time, status
-            )
-        else:
-            record = RoutineMaintenance(
-                new_id, hall.hall_id, hall.name, task_type, maint_date, start_time, end_time, status
-            )
 
         self.records.append(record)
 
