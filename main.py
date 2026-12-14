@@ -1,23 +1,18 @@
 print("Welcome to Seminar Hall Booking System!")
 
 from hallManagement import create_default_hall_manager
-hall_manager = create_default_hall_manager()
-
-from booking_management import (
-    book_hall,
-    view_bookings,
-    cancel_booking,
-    update_booking,
-    view_bookings_by_hall,
-    view_upcoming_bookings,
-    sort_bookings_by_date,
-    count_bookings
-)
-
-from search import search_menu
-
+from booking_management import BookingManager
 from maintenance import Maintenance
-maintenance_manager = Maintenance(hall_manager)
+
+# Shared OOP Manager Instances
+hall_manager = create_default_hall_manager()
+maintenance_manager = Maintenance(hall_manager=hall_manager)
+booking_manager = BookingManager(
+    hall_manager=hall_manager,
+    maintenance_checker=maintenance_manager.check_maintenance_conflict,
+)
+maintenance_manager.booking_manager = booking_manager
+
 
 # ==========================================
 # HALL MANAGEMENT MENU
@@ -40,7 +35,8 @@ def hall_management_menu():
         choice = input("\nEnter your choice: ").strip()
 
         if choice == "1":
-            view_halls()
+            print("\n========== ALL HALLS ==========")
+            print(hall_manager)
 
         elif choice == "2":
             name = input("Enter Hall Name: ").strip()
@@ -51,16 +47,20 @@ def hall_management_menu():
                     "Enter equipment separated by commas: "
                 )
                 equipment = equipment_input.split(",")
+                category = input(
+                    "Enter category (seminar / conference / auditorium, default seminar): "
+                ).strip() or "seminar"
 
-                add_hall(name, capacity, equipment)
+                hall = hall_manager.add_hall(name, capacity, equipment, category)
+                print(f"\nHall added successfully: {hall}")
 
-            except ValueError:
-                print("Please enter a valid capacity.")
+            except ValueError as e:
+                print(f"Error: {e}")
 
         elif choice == "3":
             try:
                 hall_id = int(input("Enter Hall ID to update: "))
-                hall = get_hall_by_id(hall_id)
+                hall = hall_manager.get_hall_by_id(hall_id)
 
                 if hall is None:
                     print("Hall not found.")
@@ -68,59 +68,61 @@ def hall_management_menu():
 
                 print("\nLeave a field blank to keep its current value.")
 
-                print(f"Current Name: {hall['name']}")
+                print(f"Current Name: {hall.name}")
                 new_name = input("Enter new name: ").strip()
 
-                print(f"Current Capacity: {hall['capacity']}")
+                print(f"Current Capacity: {hall.capacity}")
                 capacity_input = input("Enter new capacity: ").strip()
 
-                print(f"Current Equipment: {', '.join(hall['equipment'])}")
+                print(f"Current Equipment: {', '.join(hall.equipment)}")
                 equipment_input = input(
                     "Enter new equipment separated by commas: "
                 ).strip()
 
-                new_capacity = None
-                new_equipment = None
+                new_capacity = int(capacity_input) if capacity_input else None
+                new_equipment = equipment_input.split(",") if equipment_input else None
 
-                if capacity_input:
-                    new_capacity = int(capacity_input)
-
-                if equipment_input:
-                    new_equipment = equipment_input.split(",")
-
-                update_hall(
+                updated_hall = hall_manager.update_hall(
                     hall_id,
                     name=new_name if new_name else None,
                     capacity=new_capacity,
                     equipment=new_equipment
                 )
+                print(f"\nHall updated successfully: {updated_hall}")
 
-            except ValueError:
-                print("Please enter a valid capacity or Hall ID.")
+            except (ValueError, LookupError) as e:
+                print(f"Error: {e}")
 
         elif choice == "4":
             try:
                 hall_id = int(input("Enter Hall ID to delete: "))
-                delete_hall(hall_id)
+                deleted_hall = hall_manager.delete_hall(hall_id)
+                print(f"\nDeleted: {deleted_hall}")
 
-            except ValueError:
-                print("Please enter a valid Hall ID.")
+            except (ValueError, LookupError) as e:
+                print(f"Error: {e}")
 
         elif choice == "5":
             name = input("Enter Hall Name to search: ").strip()
-            search_hall_by_name(name)
+            results = hall_manager.search_by_name(name)
+            if results:
+                for hall in results:
+                    print(hall)
+            else:
+                print("No matching halls found.")
 
         elif choice == "6":
             try:
                 hall_id = int(input("Enter Hall ID: "))
-                hall = get_hall_by_id(hall_id)
+                hall = hall_manager.get_hall_by_id(hall_id)
 
                 if hall:
                     print("\nHall Details:")
-                    print(f"ID: {hall['hall_id']}")
-                    print(f"Name: {hall['name']}")
-                    print(f"Capacity: {hall['capacity']}")
-                    print(f"Equipment: {', '.join(hall['equipment'])}")
+                    print(f"ID: {hall.hall_id}")
+                    print(f"Type: {hall.hall_type()}")
+                    print(f"Name: {hall.name}")
+                    print(f"Capacity: {hall.capacity}")
+                    print(f"Equipment: {', '.join(hall.equipment)}")
                 else:
                     print("Hall not found.")
 
@@ -128,21 +130,21 @@ def hall_management_menu():
                 print("Please enter a valid Hall ID.")
 
         elif choice == "7":
-            sort_halls_by_capacity()
+            sorted_halls = hall_manager.sort_by_capacity()
+            if not sorted_halls:
+                print("No halls registered.")
+            else:
+                for hall in sorted_halls:
+                    print(hall)
 
         elif choice == "8":
-            count_halls()
+            print(f"\nTotal Halls: {len(hall_manager)}")
 
         elif choice == "9":
             break
 
         else:
             print("Invalid choice! Please try again.")
-
-
-# ==========================================
-# BOOKING MANAGEMENT MENU
-# ==========================================
 
 
 # ==========================================
@@ -150,55 +152,23 @@ def hall_management_menu():
 # ==========================================
 
 def booking_management_menu():
+    booking_manager.menu()
 
-    while True:
-        print("\n========== BOOKING MANAGEMENT ==========")
-        print("1. Book a Hall")
-        print("2. View All Bookings")
-        print("3. Update Booking")
-        print("4. Cancel Booking")
-        print("5. View Bookings by Hall")
-        print("6. View Upcoming Bookings")
-        print("7. Sort Bookings by Date")
-        print("8. Count Total Bookings")
-        print("9. Back to Main Menu")
 
-        choice = input("\nEnter your choice: ").strip()
+# ==========================================
+# SEARCH MENU
+# ==========================================
 
-        if choice == "1":
-            book_hall()
-
-        elif choice == "2":
-            view_bookings()
-
-        elif choice == "3":
-            update_booking()
-
-        elif choice == "4":
-            cancel_booking()
-
-        elif choice == "5":
-            view_bookings_by_hall()
-
-        elif choice == "6":
-            view_upcoming_bookings()
-
-        elif choice == "7":
-            sort_bookings_by_date()
-
-        elif choice == "8":
-            count_bookings()
-
-        elif choice == "9":
-            break
-
+def run_search_menu():
+    try:
+        import search
+        if hasattr(search, "search_menu"):
+            search.search_menu()
         else:
-            print("Invalid choice! Please try again.")
+            print("Search module is currently being updated.")
+    except ImportError as e:
+        print(f"Search module unavailable until Aditi pushes Phase 2 update ({e}).")
 
-
-# ==========================================
-# MAINTENANCE MANAGEMENT MENU
-# ==========================================
 
 # ==========================================
 # MAINTENANCE MANAGEMENT MENU
@@ -218,19 +188,19 @@ def maintenance_management_menu():
         choice = input("\nEnter your choice: ").strip()
 
         if choice == "1":
-            schedule_maintenance()
+            maintenance_manager.schedule_maintenance()
 
         elif choice == "2":
-            view_maintenance_logs()
+            maintenance_manager.view_maintenance_logs()
 
         elif choice == "3":
-            update_maintenance_status()
+            maintenance_manager.update_maintenance_status()
 
         elif choice == "4":
-            cancel_maintenance()
+            maintenance_manager.cancel_maintenance()
 
         elif choice == "5":
-            check_hall_readiness()
+            maintenance_manager.check_hall_readiness()
 
         elif choice == "6":
             break
@@ -264,7 +234,7 @@ def main_menu():
             booking_management_menu()
 
         elif choice == "3":
-            search_menu()
+            run_search_menu()
 
         elif choice == "4":
             maintenance_management_menu()
@@ -279,11 +249,3 @@ def main_menu():
 
 if __name__ == "__main__":
     main_menu()
-            
-        
-
-
-# ==========================================
-# PROGRAM EXECUTION
-# ==========================================
-

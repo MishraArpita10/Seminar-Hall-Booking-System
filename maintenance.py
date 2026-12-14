@@ -75,11 +75,21 @@ class EmergencyMaintenance(MaintenanceRecord):
 
 # 3. Aggregation: Main Maintenance class holding MaintenanceRecord objects
 class Maintenance:
-    def __init__(self, hall_manager=None):
-        self.hall_manager = hall_manager if hall_manager is not None else create_default_hall_manager()
-        self.records = []
+    def __init__(self, hall_manager: HallManager | None = None, booking_manager=None):
+        self.hall_manager = hall_manager or create_default_hall_manager()
+        self.booking_manager = booking_manager
+        self.records: list[MaintenanceRecord] = []
 
-    def find_hall(self, hall_input):
+    def _get_booking_manager(self):
+        if self.booking_manager is None:
+            from booking_management import BookingManager
+            self.booking_manager = BookingManager(
+                hall_manager=self.hall_manager,
+                maintenance_checker=self.check_maintenance_conflict,
+            )
+        return self.booking_manager
+
+    def find_hall(self, hall_input: str):
         hall_input = hall_input.strip()
         if hall_input.isdigit():
             return self.hall_manager.get_hall_by_id(int(hall_input))
@@ -89,7 +99,7 @@ class Maintenance:
                 return hall
         return None
 
-    def check_maintenance_conflict(self, hall_id, maint_date, start_time, end_time):
+    def check_maintenance_conflict(self, hall_id: int, maint_date, start_time, end_time) -> bool:
         for record in self.records:
             if record.get_status() == "Completed":
                 continue
@@ -154,15 +164,15 @@ class Maintenance:
             print(f"Conflict! {hall.name} already has maintenance scheduled during this time.")
             return
 
-        from booking_management import bookings
-        for booking in bookings:
-            if booking["hall_id"] == hall.hall_id and booking["date_obj"] == maint_date:
-                if start_time < booking["end_obj"] and booking["start_obj"] < end_time:
-                    print(
-                        f"Conflict! {hall.name} is booked for '{booking['event_name']}' "
-                        f"({booking['start']} to {booking['end']}) on {booking['date']}."
-                    )
-                    return
+        # Check conflict against Booking objects in BookingManager
+        bm = self._get_booking_manager()
+        for booking in bm.bookings:
+            if booking.conflicts_with(hall.hall_id, maint_date, start_time, end_time):
+                print(
+                    f"Conflict! {hall.name} is booked for '{booking.event_name}' "
+                    f"({booking.formatted_start} to {booking.formatted_end}) on {booking.formatted_date}."
+                )
+                return
 
         new_id = max((r.get_maintenance_id() for r in self.records), default=0) + 1
 
@@ -329,7 +339,7 @@ class Maintenance:
             print("End time must be after start time.")
             return
 
-        from booking_management import check_availability
+        bm = self._get_booking_manager()
 
         print(f"\nHall Status on {date_str} ({start_str} to {end_str}):")
         print("------------------------------------------------------------------")
@@ -338,7 +348,7 @@ class Maintenance:
 
         for hall in all_halls:
             under_maint = self.check_maintenance_conflict(hall.hall_id, check_date, start_time, end_time)
-            is_free_from_booking = check_availability(hall.hall_id, check_date, start_time, end_time)
+            is_free_from_booking = bm.is_available(hall.hall_id, check_date, start_time, end_time)
 
             if under_maint:
                 status = "Under Maintenance"
@@ -350,3 +360,11 @@ class Maintenance:
             print(f"{hall.hall_id:<4} | {hall.name:<20} | {hall.capacity:<10} | {status}")
 
         print("------------------------------------------------------------------")
+
+
+# Shared default instance & conflict checker required by booking_management.py (line 5)
+default_maintenance_manager = Maintenance()
+
+
+def check_maintenance_conflict(hall_id: int, maint_date, start_time, end_time) -> bool:
+    return default_maintenance_manager.check_maintenance_conflict(hall_id, maint_date, start_time, end_time)
