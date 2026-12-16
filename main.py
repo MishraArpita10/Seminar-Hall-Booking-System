@@ -163,11 +163,15 @@ def run_search_menu():
     try:
         import search
         if hasattr(search, "search_menu"):
-            search.search_menu()
+            search.search_menu(
+                hall_manager=hall_manager,
+                booking_manager=booking_manager,
+                maintenance_manager=maintenance_manager,
+            )
         else:
             print("Search module is currently being updated.")
     except ImportError as e:
-        print(f"Search module unavailable until Aditi pushes Phase 2 update ({e}).")
+        print(f"Search module unavailable ({e}).")
 
 
 # ==========================================
